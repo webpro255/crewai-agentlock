@@ -1,0 +1,13 @@
+agentlock-ref/
+.claude/
+CLAUDE.md
+PLAN.md
+__pycache__/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.env
+langchain-ref/
+openai-ref/
