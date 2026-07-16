@@ -13,7 +13,7 @@ CrewAI registers tools permissively by default. If an agent has a tool in its `t
 
 ## Benchmark
 
-AgentLock core ships with 847 tests. Benchmarked against 222 adversarial attack vectors with a reference defender scoring 99.5/A. Full benchmark methodology at [agentlock.dev](https://agentlock.dev).
+AgentLock core ships 1041 tests as of tag v1.4.0. The v1.2.1 benchmark scored 99.5/A against 222 adversarial attack vectors across 35 categories, with a single remaining failure at the model layer. Full benchmark methodology at [agentlock.dev](https://agentlock.dev).
 
 ## Install
 
@@ -155,4 +155,15 @@ Receipts are hash-chained. Tamper with one and the entire chain breaks.
 
 ## License
 
-Apache 2.0.
+This package is Apache 2.0.
+
+It depends on [AgentLock](https://github.com/webpro255/agentlock), which is
+licensed AGPL-3.0-or-later from v1.3.0 onward, and this package requires
+agentlock>=1.4. Installing it therefore pulls in AGPL code, and combined use is
+subject to the AGPL: if you run it in a network service or distribute software
+built on it, the AGPL's terms apply to the combined work. Commercial licenses
+for AgentLock that remove the AGPL obligations are available at
+licensing@agentlock.dev.
+
+Read the AGPL and take your own advice on what it requires of you. This note is
+a pointer, not legal advice.
