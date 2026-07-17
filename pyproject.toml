@@ -26,7 +26,7 @@ classifiers = [
 dependencies = [
     # Moves to >=1.5 with the AgentLock 1.5 release, not before: 1.5 is not
     # published yet, and pinning it early makes this package uninstallable.
-    "agentlock>=1.4",
+    "agentlock>=1.5",
     "crewai>=1.0",
 ]
 

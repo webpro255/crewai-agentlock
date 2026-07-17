@@ -159,7 +159,7 @@ This package is Apache 2.0.
 
 It depends on [AgentLock](https://github.com/webpro255/agentlock), which is
 licensed AGPL-3.0-or-later from v1.3.0 onward, and this package requires
-agentlock>=1.4. Installing it therefore pulls in AGPL code, and combined use is
+agentlock>=1.5. Installing it therefore pulls in AGPL code, and combined use is
 subject to the AGPL: if you run it in a network service or distribute software
 built on it, the AGPL's terms apply to the combined work. Commercial licenses
 for AgentLock that remove the AGPL obligations are available at
