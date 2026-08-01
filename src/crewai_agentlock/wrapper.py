@@ -35,6 +35,29 @@ def _hash_output(output: Any) -> str:
     return hashlib.sha256(str(output).encode("utf-8")).hexdigest()
 
 
+def _provenance_session_id(gate: AuthorizationGate, ctx: AuthContext) -> str:
+    """Resolve the session id the provenance write must be addressed to.
+
+    ``AuthorizationGate.authorize`` resolves the session it evaluates with
+    ``_session_store.get_by_user(user_id)`` and reads THAT session's
+    provenance log. Resolving the write target the same way is what keeps
+    authorize and notify_context_write on one id; addressing the write to
+    whatever id the caller happened to publish through
+    ``agentlock_session()`` instead would file the evidence where no lineage
+    check ever looks, and the lineage tests would pass vacuously against an
+    empty log. A caller who already supplied the gate-created id is
+    unaffected: the lookup returns that same session. Falls back to the
+    context's own session id when the gate holds no session for this user,
+    so a crew that never calls ``gate.create_session`` still accumulates a
+    coherent per-context log.
+    """
+    if ctx.user_id:
+        session = gate.get_session(ctx.user_id)
+        if session is not None:
+            return session.session_id
+    return ctx.session_id
+
+
 def _maybe_record_provenance(
     gate: AuthorizationGate,
     session_id: str,
@@ -218,7 +241,7 @@ def wrap_tool(
             )
             _maybe_record_provenance(
                 gate,
-                ctx.session_id,
+                _provenance_session_id(gate, ctx),
                 inner.name,
                 auth.token.token_id,
                 result,
@@ -256,7 +279,7 @@ def wrap_tool(
 
             _maybe_record_provenance(
                 gate,
-                ctx.session_id,
+                _provenance_session_id(gate, ctx),
                 inner.name,
                 auth.token.token_id,
                 result,
