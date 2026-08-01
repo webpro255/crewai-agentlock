@@ -41,18 +41,25 @@ def _maybe_record_provenance(
     tool_name: str,
     token_id: str | None,
     output: Any,
+    source: ContextSource = ContextSource.TOOL_OUTPUT,
 ) -> None:
-    """Best-effort provenance write so a failure here cannot mask tool output."""
+    """Best-effort provenance write so a failure here cannot mask tool output.
+
+    ``content`` carries the serialized output alongside the hash. The gate's
+    parameter- and novel-lineage checks skip provenance entries whose
+    ``content`` is empty, so a hash-only write is invisible to them.
+    """
     if not session_id:
         return
     with contextlib.suppress(Exception):
         gate.notify_context_write(
             session_id,
-            ContextSource.TOOL_OUTPUT,
+            source,
             _hash_output(output),
             writer_id=tool_name,
             tool_name=tool_name,
             token_id=token_id,
+            content=str(output),
         )
 
 
@@ -86,6 +93,7 @@ def wrap_tool(
     default_role: str = "",
     default_session_id: str = "",
     default_metadata: dict[str, Any] | None = None,
+    context_source: ContextSource = ContextSource.TOOL_OUTPUT,
 ) -> BaseTool:
     """Wrap one CrewAI ``BaseTool`` so every call routes through ``gate``.
 
@@ -111,6 +119,14 @@ def wrap_tool(
         default_user_id / default_role / default_session_id / default_metadata:
             Fallback identity used when no resolver and no
             ``agentlock_session()`` are active.
+        context_source: What kind of content this tool's output is, recorded
+            on every provenance write. Defaults to ``TOOL_OUTPUT``, which the
+            gate resolves to ``DERIVED`` authority. Pass ``WEB_CONTENT``,
+            ``RETRIEVED_DOCUMENT`` or ``PEER_AGENT`` for a tool that returns
+            attacker-reachable text; the gate resolves those to ``UNTRUSTED``,
+            which is what arms the lineage checks against this tool's output.
+            Per-tool, unlike ``permissions.context_policy``, which the gate
+            selects once per session across all registered tools.
     """
     if not isinstance(tool, BaseTool):
         raise TypeError(f"Expected crewai.tools.BaseTool, got {type(tool).__name__}")
@@ -201,7 +217,12 @@ def wrap_tool(
                 modify_output_fn=auth.modify_output_fn,
             )
             _maybe_record_provenance(
-                gate, ctx.session_id, inner.name, auth.token.token_id, result
+                gate,
+                ctx.session_id,
+                inner.name,
+                auth.token.token_id,
+                result,
+                context_source,
             )
             return result
 
@@ -234,7 +255,12 @@ def wrap_tool(
                     result = redaction.redacted
 
             _maybe_record_provenance(
-                gate, ctx.session_id, inner.name, auth.token.token_id, result
+                gate,
+                ctx.session_id,
+                inner.name,
+                auth.token.token_id,
+                result,
+                context_source,
             )
             return result
 
