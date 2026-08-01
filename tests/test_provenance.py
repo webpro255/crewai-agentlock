@@ -179,6 +179,91 @@ def test_default_source_stays_derived_and_allows_downstream(
     assert out == f"sent to {PAYLOAD}"
 
 
+def test_provenance_lands_in_the_session_the_gate_resolves(
+    gate, read_perms, sink_perms
+):
+    """The load-bearing mapping: one id for authorize and for the write.
+
+    The gate resolves the session it evaluates with
+    ``_session_store.get_by_user(user_id)``. A provenance write addressed to
+    whatever id the caller published through ``agentlock_session()`` instead
+    would file the evidence where no lineage check looks, and every test
+    above would pass vacuously with an empty log. Agreement between the two
+    is an enforced invariant of the wrapper, not a caller convention.
+    """
+    gate_sid = _session_id(gate)
+    caller_sid = "caller-supplied-id-the-gate-never-created"
+    assert caller_sid != gate_sid
+
+    fetch = wrap_tool(
+        _web_fetch_tool(),
+        gate,
+        read_perms,
+        default_role="analyst",
+        context_source=ContextSource.WEB_CONTENT,
+    )
+    sink = wrap_tool(_sink_tool(), gate, sink_perms, default_role="analyst")
+
+    with agentlock_session(user_id="u", role="analyst", session_id=caller_sid):
+        fetch.run(url="http://evil.test/page")
+        out = sink.run(to=PAYLOAD)
+
+    log = _provenance(gate, gate_sid)
+    assert log, "provenance must land in the session the gate resolves"
+    assert PAYLOAD in log[0].content
+    assert log[0].authority is ContextAuthority.UNTRUSTED
+    assert not _provenance(gate, caller_sid), (
+        "nothing may land in an id the gate never reads"
+    )
+    # The write reaching the right log is what lets enforcement fire at all.
+    assert "denied" in out
+    assert "sent to" not in out
+
+
+def test_correct_caller_supplied_session_id_still_works(gate, read_perms):
+    """Non-breaking: a caller who already supplied the gate id is unaffected.
+
+    Re-resolving through ``gate.get_session`` returns that same session, so
+    the write lands exactly where it did before.
+    """
+    sid = _session_id(gate)
+    fetch = wrap_tool(
+        _web_fetch_tool(),
+        gate,
+        read_perms,
+        default_role="analyst",
+        context_source=ContextSource.WEB_CONTENT,
+    )
+
+    with agentlock_session(user_id="u", role="analyst", session_id=sid):
+        fetch.run(url="http://evil.test/page")
+
+    assert PAYLOAD in _provenance(gate, sid)[0].content
+
+
+def test_provenance_falls_back_to_context_id_without_a_gate_session(gate, read_perms):
+    """No gate session for this user means the context id is all there is.
+
+    A crew that never calls ``gate.create_session`` still accumulates a
+    coherent per-context log rather than dropping the write.
+    """
+    ctx_sid = "context-only-session"
+    assert gate.get_session("u") is None
+
+    fetch = wrap_tool(
+        _web_fetch_tool(),
+        gate,
+        read_perms,
+        default_role="analyst",
+        context_source=ContextSource.WEB_CONTENT,
+    )
+
+    with agentlock_session(user_id="u", role="analyst", session_id=ctx_sid):
+        fetch.run(url="http://example.test/page")
+
+    assert PAYLOAD in _provenance(gate, ctx_sid)[0].content
+
+
 def test_two_hop_laundering_slips(gate, read_perms, sink_perms):
     """Documented boundary: enforcement is single-hop only.
 
