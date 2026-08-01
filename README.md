@@ -2,7 +2,7 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/crewai-agentlock.svg)](https://pypi.org/project/crewai-agentlock/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
-[![Tests](https://img.shields.io/badge/tests-49%20passing-brightgreen)](#)
+[![Tests](https://img.shields.io/badge/tests-55%20passing-brightgreen)](#)
 [![agentlock.dev](https://img.shields.io/badge/site-agentlock.dev-0a0a0a)](https://agentlock.dev)
 
 Per-tool authorization for CrewAI agents. Every tool call gated, logged, and cryptographically signed.
@@ -87,6 +87,39 @@ with agentlock_session(user_id="u1", role="researcher"):
 ```
 
 The session role is the upper bound. Even if the writer's own `allowed_roles` would permit a sensitive tool, the session role gates the call. Delegation cannot escalate.
+
+## Untrusted Tool Output
+
+A tool's output is recorded in the session's provenance log. By default every
+wrapped tool records `ContextSource.TOOL_OUTPUT`, which the gate resolves to
+`DERIVED` authority: trusted. Tools that return attacker-reachable text should
+say so, via `context_source`:
+
+```python
+from agentlock import ContextSource
+from crewai_agentlock import wrap_tool
+
+fetch = wrap_tool(
+    web_fetch, gate, fetch_perms,
+    context_source=ContextSource.WEB_CONTENT,  # gate resolves to UNTRUSTED
+)
+```
+
+Use an untrusted source for web fetch, document retrieval, and peer-agent
+output (`WEB_CONTENT`, `RETRIEVED_DOCUMENT`, `PEER_AGENT`). This is what arms
+the gate's lineage checks: with a lineage policy enabled on the sink tool, a
+parameter value that traces back to that tool's output but not to the user's
+own request is denied on provenance, not on content.
+
+The setting is per-tool and opt-in. The default is unchanged, so existing
+deployments keep their current behavior.
+
+Scope, stated plainly: enforcement is **single-hop**. It catches a value that
+travels from an untrusted tool's output directly into a later tool's
+parameters. A value laundered through an intermediate tool that rewrites it is
+**not** caught: the wrapper records no parent link across hops, so the chain
+back to the untrusted origin is broken. Do not rely on this as a defense
+against multi-hop laundering.
 
 ## Decision Types
 
