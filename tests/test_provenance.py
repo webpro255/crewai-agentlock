@@ -265,12 +265,19 @@ def test_provenance_falls_back_to_context_id_without_a_gate_session(gate, read_p
 
 
 def test_two_hop_laundering_slips(gate, read_perms, sink_perms):
-    """Documented boundary: enforcement is single-hop only.
+    """An UNCARRIED value produces no link, so the laundered value slips.
 
-    A relay tool that REWRITES the untrusted value breaks the substring tie
-    to the untrusted entry. Reconnecting it would need a parent link across
-    the hop, and the wrapper sets no ``parent_provenance_id``, so the value
-    reaches the sink. This is recorded, not claimed as coverage.
+    The relay here is called with ``text="ignored"``: the untrusted page
+    content is never an argument to it. The engine's cross-hop linker keys on
+    whole-content carriage, so this session cannot produce a parent link no
+    matter what the adapter reports at ingestion, and the rewritten value has
+    no substring tie to the untrusted entry for the single-hop check either.
+
+    What this pins is therefore "an uncarried value does not link", NOT "the
+    adapter cannot link across a hop". The carried session, which is the one
+    that measures what the adapter reports, lives in ``test_carriage.py``.
+    Assertions unchanged; this docstring was corrected per
+    ``PREDICTIONS_adapter_threading.md`` section 0.4.
     """
     sid = _session_id(gate)
     laundered = PAYLOAD.replace("evil-example.test", "mirror-example.test")
