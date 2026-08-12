@@ -114,12 +114,30 @@ own request is denied on provenance, not on content.
 The setting is per-tool and opt-in. The default is unchanged, so existing
 deployments keep their current behavior.
 
-Scope, stated plainly: enforcement is **single-hop**. It catches a value that
-travels from an untrusted tool's output directly into a later tool's
-parameters. A value laundered through an intermediate tool that rewrites it is
-**not** caught: the wrapper records no parent link across hops, so the chain
-back to the untrusted origin is broken. Do not rely on this as a defense
-against multi-hop laundering.
+Scope, stated plainly. The wrapper passes each call's input arguments to the
+provenance write, so the engine's containment linker records a **cross-hop
+parent link** whenever a call's parameters carry a prior entry's content.
+Decision-time checks walk those recorded links. A value laundered through an
+intermediate tool that was itself called with the untrusted content is
+therefore denied with reason `param_lineage`, and the denial cites the relay
+entry the value came through rather than the original fetch. Enforcement is no
+longer single-hop.
+
+What still bounds it, stated as plainly:
+
+- **An uncarried value produces no link.** If the intermediate tool is invoked
+  without the untrusted content, nothing was carried, no parent is recorded,
+  and the rewritten value reaches the sink.
+- **Linking requires whole-content carriage.** A prior entry's entire recorded
+  content has to appear inside one of the call's argument values and clear the
+  engine's containment floor. A partial quotation, or a summary the model
+  composed rather than passed through, does not link.
+- **Encoded forms are measured at the engine, not here.** No encoded corpus
+  runs through this adapter, so no adapter-level claim about encoded values is
+  made. See the engine's own limitations record.
+
+Both directions are pinned by `tests/test_carriage.py`, which measures the
+carried session against the uncarried one rather than asserting either alone.
 
 ## Decision Types
 
