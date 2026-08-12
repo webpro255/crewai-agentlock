@@ -72,6 +72,15 @@ def _maybe_record_provenance(
     ``content`` carries the serialized output alongside the hash. The gate's
     parameter- and novel-lineage checks skip provenance entries whose
     ``content`` is empty, so a hash-only write is invisible to them.
+
+    ``parameters`` carries the INPUT arguments of the call that produced this
+    output. Supplying them is what lets the engine's containment linker record
+    a parent for this write, by whole-content carriage: when a prior entry's
+    recorded content appears inside one of these argument values, that entry
+    becomes this write's parent, and decision-time checks can walk the link to
+    reach content this write only relayed. Omitting them leaves behaviour
+    exactly as it was before the linker existed, since with no parameters no
+    link is established.
     """
     if not session_id:
         return

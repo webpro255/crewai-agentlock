@@ -10,8 +10,12 @@ CrewAI, and each of these tests pins one of them:
   novel-lineage checks skip entries whose ``content`` is empty, so even an
   untrusted entry was invisible to them.
 
-Enforcement is single-hop by construction. ``test_two_hop_laundering_slips``
-records that boundary rather than claiming coverage the wrapper does not have.
+``test_two_hop_laundering_slips`` here pins the UNCARRIED case: a relay invoked
+without the untrusted content carries nothing, so no cross-hop parent can be
+recorded and the rewritten value reaches the sink. The CARRIED case, where the
+wrapper's threaded parameters let the engine record a parent and the sink is
+denied on it, lives in ``test_carriage.py``. Enforcement is not single-hop;
+the boundary is carriage, and the two files measure it from both sides.
 """
 
 from __future__ import annotations
