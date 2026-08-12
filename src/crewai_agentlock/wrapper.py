@@ -65,6 +65,7 @@ def _maybe_record_provenance(
     token_id: str | None,
     output: Any,
     source: ContextSource = ContextSource.TOOL_OUTPUT,
+    parameters: dict[str, Any] | None = None,
 ) -> None:
     """Best-effort provenance write so a failure here cannot mask tool output.
 
@@ -83,6 +84,7 @@ def _maybe_record_provenance(
             tool_name=tool_name,
             token_id=token_id,
             content=str(output),
+            parameters=parameters,
         )
 
 
@@ -246,6 +248,7 @@ def wrap_tool(
                 auth.token.token_id,
                 result,
                 context_source,
+                kwargs or None,
             )
             return result
 
@@ -284,6 +287,7 @@ def wrap_tool(
                 auth.token.token_id,
                 result,
                 context_source,
+                kwargs or None,
             )
             return result
 
