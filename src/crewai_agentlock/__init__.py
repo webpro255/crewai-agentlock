@@ -15,7 +15,7 @@ from crewai_agentlock.registration import lock_agent, lock_crew, lock_tools
 from crewai_agentlock.session import agentlock_session
 from crewai_agentlock.wrapper import is_wrapped, wrap_tool
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "AuthContext",

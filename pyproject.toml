@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "crewai-agentlock"
-version = "0.1.0"
+version = "0.2.0"
 description = "AgentLock authorization middleware for CrewAI tool calls."
 readme = "README.md"
 license = "Apache-2.0"
@@ -24,9 +24,14 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    # Moves to >=1.5 with the AgentLock 1.5 release, not before: 1.5 is not
-    # published yet, and pinning it early makes this package uninstallable.
-    "agentlock>=1.5",
+    # Floor is >=1.7 because the wrapper threads the call's arguments to
+    # notify_context_write as parameters=, and 1.7 is the first release whose
+    # notify_context_write accepts that argument. On 1.6 it does not: the call
+    # raises TypeError for an unexpected keyword, the wrapper's best-effort
+    # contextlib.suppress swallows it, and the provenance write is lost
+    # silently, leaving the gate nothing to check. A floor that admits 1.6
+    # therefore fails open rather than degrading.
+    "agentlock>=1.7",
     "crewai>=1.0",
 ]
 
